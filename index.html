@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> ✔ Чек-лист индивидуального обучения </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f3f4f6;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden; 
+        }
+
+        input, textarea, button, select {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .title-font { font-family: 'Montserrat', sans-serif; }
+        
+        .glass-container {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.5);
+            border-right: 1px solid rgba(255, 255, 255, 0.5);
+            width: 100%;
+            max-width: 42rem;
+            height: 100vh; 
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .bg-glow {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.4;
+            animation: float 20s infinite alternate;
+        }
+        .c-1 { width: 300px; height: 300px; background: #e0e7ff; top: -100px; right: -50px; }
+        .c-2 { width: 250px; height: 250px; background: #f3e8ff; bottom: 10%; left: -50px; animation-delay: -5s; }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 50px); }
+        }
+
+        main {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(79, 70, 229, 0.2) transparent;
+        }
+        main::-webkit-scrollbar { width: 6px; }
+        main::-webkit-scrollbar-thumb { background-color: rgba(79, 70, 229, 0.2); border-radius: 10px; }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.3);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            flex-shrink: 0;
+        }
+
+        .tab-btn { transition: all 0.2s ease; }
+        .tab-active { 
+            background-color: rgba(79, 70, 229, 0.08);
+            border-bottom: 3px solid #4F46E5; 
+            color: #4F46E5; 
+            font-weight: 800; 
+        }
+
+        .category-header { 
+            padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; 
+            font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; 
+            margin-top: 0.8rem; margin-bottom: 0.4rem; display: block; text-align: center;
+        }
+        .cat-shared { background: rgba(220, 252, 231, 0.6); color: #166534; border: 1px solid #BBF7D0; }
+        .cat-individual { background: rgba(224, 242, 254, 0.6); color: #0369A1; border: 1px solid #BAE6FD; }
+
+        .break-all-words {
+            overflow-wrap: anywhere;
+            word-break: normal;
+            hyphens: auto;
+            white-space: normal;
+        }
+
+        .task-checked { text-decoration: line-through; opacity: 0.4; transition: all 0.3s; }
+
+        .btn-send-gradient {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-send-gradient:hover {
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4);
+            transform: scale(1.05);
+        }
+        .btn-send-gradient:active { transform: scale(0.95); }
+
+        .btn-send-outline-animated {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-send-outline-animated:hover {
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.15);
+            transform: scale(1.05);
+            background-color: rgba(79, 70, 229, 0.05);
+        }
+        .btn-send-outline-animated:active { transform: scale(0.95); }
+
+        .answer-wrapper {
+            transition: all 0.3s ease-in-out;
+            max-height: 100px;
+            overflow: hidden;
+            position: relative;
+        }
+        .answer-wrapper.expanded { max-height: 2000px; }
+
+        .answer-area { 
+            background-color: #f8faff; 
+            border-left: 4px solid #4f46e5;
+            min-height: 60px;
+        }
+
+        .fade-bottom {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 40px;
+            background: linear-gradient(transparent, white);
+            pointer-events: none; display: block;
+        }
+        .expanded .fade-bottom { display: none; }
+
+        .editable-q { 
+            position: relative; 
+            transition: all 0.3s ease;
+            border-radius: 8px;
+        }
+        
+        .editable-q:hover {
+            background-color: rgba(79, 70, 229, 0.04);
+            box-shadow: 0 0 12px rgba(79, 70, 229, 0.1);
+            cursor: pointer;
+        }
+        
+        .editing-textarea { 
+            width: 100%; border: 1px solid #4F46E5; border-radius: 6px; 
+            padding: 8px; outline: none; background: white; 
+            font-family: 'Inter', sans-serif;
+            font-weight: inherit;
+            line-height: inherit; color: inherit; display: block;
+        }
+
+        /* Стиль ачивок */
+        .achievement-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+            border: 2px solid #e0e7ff;
+            animation: slideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .undo-toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e1b4b;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 100;
+            transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            font-size: 13px;
+            font-weight: 600;
+            pointer-events: auto;
+        }
+        .undo-toast.show { transform: translateX(-50%) translateY(0); }
+        
+        .undo-btn {
+            color: #818cf8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            border: none;
+            background: transparent;
+        }
+        .undo-btn:hover { background: rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body>
+
+    <div class="glass-container shadow-2xl">
+        <div class="bg-glow">
+            <div class="circle c-1"></div>
+            <div class="circle c-2"></div>
+        </div>
+
+        <header class="p-6 glass-header sticky top-0 z-20 backdrop-blur-md">
+            <div class="flex flex-col items-center mb-4">
+                <h1 class="title-font text-xl font-extrabold tracking-tight text-slate-800 uppercase">Чек-лист индивидуального обучения</h1>
+                <div id="achievement-badge" class="mt-1 text-[10px] font-black uppercase tracking-widest text-indigo-500"></div>
+                <div class="h-1 w-12 bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full mt-1 opacity-40"></div>
+            </div>
+            
+            <div class="flex justify-between text-[10px] font-bold text-gray-500 border-b border-gray-300/30 overflow-x-auto gap-1">
+                <button onclick="switchTab(0)" id="tab-0" class="tab-btn py-3 px-1 flex-1 text-center uppercase">День 1 <span class="day-status"></span></button>
+                <button onclick="switchTab(1)" id="tab-1" class="tab-btn py-3 px-1 flex-1 text-center uppercase">День 2 <span class="day-status"></span></button>
+                <button onclick="switchTab(2)" id="tab-2" class="tab-btn py-3 px-1 flex-1 text-center uppercase">День 3 <span class="day-status"></span></button>
+                <button onclick="switchTab(3)" id="tab-3" class="tab-btn py-3 px-1 flex-1 text-center uppercase">День 4 <span class="day-status"></span></button>
+                <button onclick="switchTab(4)" id="tab-4" class="tab-btn py-3 px-1 flex-1 text-center uppercase text-indigo-600">Вопрос-Ответ</button>
+            </div>
+            
+            <div id="progress-container" class="mt-4">
+                <div class="flex justify-between text-[10px] mb-1 px-1">
+                    <span class="text-gray-500 font-extrabold uppercase tracking-widest">Прогресс дня</span>
+                    <span id="progress-text" class="text-indigo-600 font-black">0%</span>
+                </div>
+                <div class="w-full bg-gray-300/30 rounded-full h-1.5">
+                    <div id="progress-bar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-700" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <main id="main-scroll-area">
+            <div id="achievement-zone" class="px-8 pt-4 hidden">
+                <div class="achievement-card p-4 rounded-2xl flex items-center gap-4 shadow-sm border-2 border-indigo-100">
+                    <div class="text-3xl" id="ach-icon">🌟</div>
+                    <div>
+                        <div class="text-[10px] font-black text-indigo-400 uppercase tracking-tighter">Достижение получено!</div>
+                        <div class="text-sm font-bold text-slate-800" id="ach-title">Первооткрыватель</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tasks-container" class="p-6 px-8 pt-2 break-all-words"></div>
+
+            <div id="qa-summary-container" class="hidden p-6 break-all-words">
+                <h2 class="title-font text-xl font-bold text-slate-800 mb-6 text-center">База вопросов и ответов</h2>
+                <div id="qa-list" class="space-y-8"></div>
+                
+                <div class="mt-12 mb-12 flex flex-col items-center gap-4">
+                    <button onclick="exportToWord(true)" class="btn-send-gradient w-72 text-white px-6 py-4 rounded-2xl text-[11px] font-black uppercase shadow-xl flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Скачать полный отчёт
+                    </button>
+                    <button onclick="exportToWord(false)" class="btn-send-outline-animated w-72 bg-white text-indigo-600 border-2 border-indigo-600 px-6 py-4 rounded-2xl text-[11px] font-black uppercase shadow-md flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Скачать Вопросы и Ответы
+                    </button>
+                </div>
+            </div>
+
+            <div id="daily-questions-block" class="p-6 pt-2 pb-1">
+                <div class="p-6 bg-white/40 rounded-3xl border border-white/50 shadow-inner backdrop-blur-sm">
+                    <h3 class="text-xs font-extrabold text-slate-800 mb-4 uppercase tracking-wider flex items-center title-font">
+                        <svg class="w-4 h-4 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                        </svg>
+                        Задать вопрос
+                    </h3>
+                    <div class="flex gap-2 items-center">
+                        <input type="text" id="q-input" placeholder="Что осталось непонятным?" class="flex-1 p-3 text-sm rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none transition-all shadow-sm min-w-0 bg-white/80">
+                        <button onclick="addQuestion()" class="btn-send-gradient text-white px-3 py-2.5 rounded-xl transition-all flex-shrink-0">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="questions-list" class="mt-4 space-y-2"></div>
+                </div>
+            </div>
+
+            <footer id="main-footer" class="px-6 pt-1 pb-6 text-center">
+                <button id="next-btn" onclick="nextStep()" class="btn-send-gradient inline-block w-40 text-white py-2.5 rounded-xl font-bold shadow-lg transition-all text-[11px] uppercase tracking-wider">Следующий день</button>
+                <div id="incomplete-msg" class="hidden py-4 text-gray-500 font-semibold italic text-xs">Проверь, все ли темы пройдены</div>
+            </footer>
+        </main>
+    </div>
+
+    <div id="undo-toast" class="undo-toast">
+        <span>Вопрос удален</span>
+        <button onclick="restoreQuestion()" class="undo-btn">Вернуть</button>
+    </div>
+
+    <script>
+        const daysData = [
+            { shared: ["Основные понятия", "Оферта Отелло", "Интеграция с 2ГИС", "Работа в ЛК 2ГИС", "Работа по кейсам"], individual: ["Сказка по Админке", "Метки", "Практика ЛК 2ГИС", "Практика по HDE"] },
+            { shared: ["Вопросы на повторение", "Отключение оплаты на месте", "Доступность в Админке", "Маппинг", "Правила общения"], individual: ["Практика по меткам", "Письменная практика", "Практика в HDE"] },
+            { shared: ["Смена юридического лица", "НДС", "Доплата по бронированиям", "Разделение апартаментов Bnovo", "Политика отмены"], individual: ["Смена ЮЛ", "Практика по закрывающим документам", "Практика по меткам", "Саммари"] },
+            { shared: ["Классификация средств размещения", "Контент", "Эмоции. Типология клиентов", "Управление состоянием", "Тест: Закрывающие документы", "Тест по работе с провайдерами"], individual: ["Сроки по обработке запросов в Бухгалтерию", "Интеллектуальные карты", "Саммари"] }
+        ];
+
+        const achievements = [
+            { title: "Первооткрыватель", icon: "🌟", desc: "Основы изучены!" },
+            { title: "Мастер практики", icon: "🛠", desc: "HDE в надежных руках!" },
+            { title: "Юрист-бухгалтер", icon: "🎓", desc: "НДС и ЮЛ больше не пугают!" },
+            { title: "Эксперт Отелло", icon: "🏆", desc: "Полный курс пройден!" }
+        ];
+
+        let currentTab = 0;
+        let lastDeleted = null;
+        let undoTimer = null;
+
+        function getDayQuestions(dayIdx) { return JSON.parse(localStorage.getItem(`questions-day-${dayIdx}`)) || []; }
+
+        function addQuestion() {
+            const input = document.getElementById('q-input');
+            if (input.value.trim()) {
+                const qs = getDayQuestions(currentTab);
+                qs.push({ id: Date.now(), text: input.value.trim(), answer: "" });
+                localStorage.setItem(`questions-day-${currentTab}`, JSON.stringify(qs));
+                input.value = '';
+                renderDailyQuestions();
+            }
+        }
+
+        function deleteQuestion(id, dayIdx) {
+            let qs = getDayQuestions(dayIdx);
+            const index = qs.findIndex(q => q.id === id);
+            
+            if (index !== -1) {
+                lastDeleted = { data: qs[index], index: index, dayIdx: dayIdx };
+                qs.splice(index, 1);
+                localStorage.setItem(`questions-day-${dayIdx}`, JSON.stringify(qs));
+                showUndoToast();
+                currentTab === 4 ? renderQASummary() : renderDailyQuestions();
+            }
+        }
+
+        function restoreQuestion() {
+            if (!lastDeleted) return;
+            let qs = getDayQuestions(lastDeleted.dayIdx);
+            qs.splice(lastDeleted.index, 0, lastDeleted.data);
+            localStorage.setItem(`questions-day-${lastDeleted.dayIdx}`, JSON.stringify(qs));
+            hideUndoToast();
+            lastDeleted = null;
+            currentTab === 4 ? renderQASummary() : renderDailyQuestions();
+            confetti({ particleCount: 40, spread: 50, origin: { y: 0.9 } });
+        }
+
+        function showUndoToast() {
+            const toast = document.getElementById('undo-toast');
+            toast.classList.add('show');
+            if (undoTimer) clearTimeout(undoTimer);
+            undoTimer = setTimeout(hideUndoToast, 5000);
+        }
+
+        function hideUndoToast() {
+            document.getElementById('undo-toast').classList.remove('show');
+        }
+
+        function updateField(dayIdx, qId, newText, field) {
+            let qs = getDayQuestions(dayIdx);
+            qs = qs.map(q => q.id === qId ? {...q, [field]: newText.trim()} : q);
+            localStorage.setItem(`questions-day-${dayIdx}`, JSON.stringify(qs));
+            currentTab === 4 ? renderQASummary() : renderDailyQuestions();
+        }
+
+        function toggleExpand(id) {
+            const wrapper = document.getElementById(`wrapper-${id}`);
+            const btn = document.getElementById(`btn-expand-${id}`);
+            const isExpanded = wrapper.classList.toggle('expanded');
+            btn.innerText = isExpanded ? 'Свернуть' : 'Развернуть';
+        }
+
+        function makeEditable(el, dayIdx, qId, field) {
+            if (el.querySelector('textarea')) return;
+            const currentText = el.getAttribute('data-raw') || el.innerText || "";
+            const originalHeight = el.offsetHeight;
+            const textarea = document.createElement('textarea');
+            
+            textarea.value = (currentText.includes("Запиши ответ") || currentText.includes("--- нет ответа ---")) ? "" : currentText;
+            textarea.className = 'editing-textarea break-all-words resize-none overflow-hidden';
+            textarea.style.height = Math.max(originalHeight, 60) + 'px';
+            
+            textarea.onblur = () => updateField(dayIdx, qId, textarea.value, field);
+            textarea.oninput = () => { textarea.style.height = 'auto'; textarea.style.height = textarea.scrollHeight + 'px'; };
+            textarea.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); textarea.blur(); } };
+            
+            el.innerHTML = '';
+            el.appendChild(textarea);
+            textarea.focus();
+        }
+
+        function renderDailyQuestions() {
+            const list = document.getElementById('questions-list');
+            if (!list) return;
+            list.innerHTML = '';
+            getDayQuestions(currentTab).forEach(q => {
+                const div = document.createElement('div');
+                div.className = "flex items-start p-3 bg-white/80 rounded-xl shadow-sm border border-white/50 break-all-words";
+                div.innerHTML = `
+                    <div id="text-${q.id}-text" class="flex-1 text-sm text-slate-700 min-w-0 editable-q px-1 leading-relaxed flex items-start cursor-pointer" onclick="makeEditable(this, currentTab, ${q.id}, 'text')" data-raw="${q.text}">
+                        <span class="flex-1">${q.text}</span>
+                    </div>
+                    <button onclick="deleteQuestion(${q.id}, ${currentTab})" class="ml-2 text-slate-300 hover:text-red-500 flex-shrink-0 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </button>`;
+                list.appendChild(div);
+            });
+        }
+
+        function renderQASummary() {
+            const container = document.getElementById('qa-list');
+            container.innerHTML = '';
+            let any = false;
+            for (let i = 0; i < 4; i++) {
+                const qs = getDayQuestions(i);
+                if (qs.length > 0) {
+                    any = true;
+                    const daySec = document.createElement('div');
+                    daySec.innerHTML = `<h3 class="font-black text-indigo-600 uppercase text-[10px] tracking-[0.2em] mb-4 title-font">ДЕНЬ ${i + 1}</h3>`;
+                    qs.forEach(q => {
+                        const isLong = q.answer && q.answer.length > 180;
+                        const qBox = document.createElement('div');
+                        qBox.className = "mb-6 p-5 bg-white/80 rounded-3xl border border-white/50 shadow-sm break-all-words backdrop-blur-sm";
+                        const answerContent = q.answer || '<span class="text-slate-400">Запиши ответ тренера...</span>';
+                        qBox.innerHTML = `
+                            <div class="flex justify-between items-start mb-4">
+                                <div id="text-${q.id}-text" class="font-extrabold text-slate-900 text-[15px] flex-1 pr-3 leading-tight editable-q flex items-start cursor-pointer" onclick="makeEditable(this, ${i}, ${q.id}, 'text')" data-raw="${q.text}">
+                                    <span class="flex-1">${q.text}</span>
+                                </div>
+                                <button onclick="deleteQuestion(${q.id}, ${i})" class="text-slate-300 hover:text-red-400 flex-shrink-0 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+                            </div>
+                            <div id="wrapper-${q.id}" class="answer-wrapper ${!isLong ? 'expanded' : ''}">
+                                <div id="text-${q.id}-answer" class="answer-area w-full p-4 text-sm rounded-2xl whitespace-pre-wrap cursor-pointer editable-q flex items-start" onclick="makeEditable(this, ${i}, ${q.id}, 'answer')" data-raw="${q.answer}">
+                                    <span class="flex-1">${answerContent}</span>
+                                </div>
+                                ${isLong ? '<div class="fade-bottom"></div>' : ''}
+                            </div>
+                            ${isLong ? `<button id="btn-expand-${q.id}" onclick="toggleExpand(${q.id})" class="text-indigo-600 text-[11px] font-bold mt-2 uppercase">Развернуть</button>` : ''}`;
+                        daySec.appendChild(qBox);
+                    });
+                    container.appendChild(daySec);
+                }
+            }
+            if (!any) container.innerHTML = '<p class="text-center text-slate-400 italic py-10 text-sm">Здесь появятся твои вопросы</p>';
+        }
+
+        function exportToWord(includeProgress = true) {
+            let content = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Отчет Отелло</title>
+                <style>
+                    body { font-family: 'Arial', sans-serif; line-height: 1.5; }
+                    h1 { color: #4F46E5; text-align: center; border-bottom: 2px solid #4F46E5; padding-bottom: 10px; }
+                    h2 { color: #1e1b4b; background: #f3f4f6; padding: 5px; margin-top: 25px; border-left: 5px solid #4F46E5; }
+                    .progress-item { margin-bottom: 4px; font-size: 10pt; }
+                    .done { color: #059669; font-weight: bold; }
+                    .not-done { color: #9ca3af; }
+                    .qa-block { margin-top: 15px; margin-bottom: 15px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; }
+                    .question { font-weight: bold; font-size: 11pt; color: #111827; }
+                    .answer { margin-top: 5px; color: #4b5563; font-size: 10pt; background: #fafafa; padding: 5px; border-left: 3px solid #4F46E5; }
+                </style>
+                </head>
+                <body>
+                <h1>${includeProgress ? 'ПОЛНЫЙ ОТЧЕТ ПО ОБУЧЕНИЮ' : 'БАЗА ВОПРОСОВ И ОТВЕТОВ'}</h1>`;
+
+            daysData.forEach((day, dIdx) => {
+                const qs = getDayQuestions(dIdx);
+                const hasQs = qs.length > 0;
+                if (!includeProgress && !hasQs) return;
+                content += `<h2>ДЕНЬ ${dIdx + 1}</h2>`;
+                if (includeProgress) {
+                    let dayTasks = [];
+                    let doneCount = 0;
+                    day.shared.forEach((task, tIdx) => {
+                        const isChecked = localStorage.getItem(`task-${dIdx}-shared-${tIdx}`) === 'true';
+                        if(isChecked) doneCount++;
+                        dayTasks.push({ text: task, done: isChecked });
+                    });
+                    day.individual.forEach((task, tIdx) => {
+                        const isChecked = localStorage.getItem(`task-${dIdx}-individual-${tIdx}`) === 'true';
+                        if(isChecked) doneCount++;
+                        dayTasks.push({ text: task, done: isChecked });
+                    });
+                    content += `<div><b>Прогресс по темам (${Math.round((doneCount / dayTasks.length) * 100)}%):</b></div>`;
+                    dayTasks.forEach(t => {
+                        content += `<div class="progress-item ${t.done ? 'done' : 'not-done'}">${t.done ? '✓' : '○'} ${t.text}</div>`;
+                    });
+                }
+                if (hasQs) {
+                    content += `<div style="margin-top:10px;"><b>Вопросы к тренеру:</b></div>`;
+                    qs.forEach(q => {
+                        content += `
+                            <div class="qa-block">
+                                <div class="question">В: ${q.text}</div>
+                                <div class="answer">О: ${q.answer || "--- нет ответа ---"}</div>
+                            </div>`;
+                    });
+                }
+            });
+            content += "</body></html>";
+            const blob = new Blob(['\ufeff', content], { type: 'application/msword' });
+            const fileName = includeProgress ? 'Отчет_Отелло_Полный.doc' : 'Отчет_Отелло_QA.doc';
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            link.click();
+        }
+
+        function switchTab(idx) {
+            currentTab = idx;
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('tab-active', i === idx));
+            const t = document.getElementById('tasks-container'), 
+                  q = document.getElementById('qa-summary-container'), 
+                  i = document.getElementById('daily-questions-block'), 
+                  p = document.getElementById('progress-container'), 
+                  f = document.getElementById('main-footer'),
+                  az = document.getElementById('achievement-zone');
+
+            if (idx === 4) {
+                t.classList.add('hidden'); p.classList.add('hidden'); i.classList.add('hidden'); f.classList.add('hidden'); az.classList.add('hidden'); q.classList.remove('hidden'); renderQASummary();
+            } else {
+                t.classList.remove('hidden'); p.classList.remove('hidden'); i.classList.remove('hidden'); f.classList.remove('hidden'); q.classList.add('hidden'); renderTasks();
+            }
+            document.getElementById('main-scroll-area').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const day = daysData[currentTab];
+            const shouldReverse = (currentTab === 2 || currentTab === 3);
+
+            const renderShared = () => {
+                if (day.shared.length > 0) {
+                    const h = document.createElement('div'); h.className = "category-header cat-shared"; h.innerText = "Курс"; container.appendChild(h);
+                    day.shared.forEach((t, i) => createTaskElement(container, t, 'shared', i));
+                }
+            };
+
+            const renderIndividual = () => {
+                if (day.individual.length > 0) {
+                    const h = document.createElement('div'); h.className = "category-header cat-individual"; h.innerText = "Холст"; container.appendChild(h);
+                    day.individual.forEach((t, i) => createTaskElement(container, t, 'individual', i));
+                }
+            };
+
+            if (shouldReverse) {
+                renderIndividual();
+                renderShared();
+            } else {
+                renderShared();
+                renderIndividual();
+            }
+
+            updateProgress(); updateTabIcons(); updateFooterButtons(); renderDailyQuestions();
+        }
+
+        function createTaskElement(container, text, type, idx) {
+            const id = `task-${currentTab}-${type}-${idx}`;
+            const isChecked = localStorage.getItem(id) === 'true';
+            const div = document.createElement('div');
+            div.className = `flex items-center p-3 mb-2 bg-white/60 border rounded-xl cursor-pointer transition-all ${isChecked ? 'border-gray-100 bg-gray-50/50' : 'border-white/50 hover:border-indigo-200 shadow-sm backdrop-blur-sm'}`;
+            div.innerHTML = `
+                <div class="relative flex items-center justify-center min-w-[20px] flex-shrink-0">
+                    <input type="checkbox" id="check-${id}" ${isChecked ? 'checked' : ''} class="peer h-5 w-5 cursor-pointer appearance-none rounded-full border-2 border-indigo-500 checked:bg-indigo-500 transition-all">
+                    <svg class="absolute w-3 h-3 text-white hidden peer-checked:block pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+                <label class="ml-3 text-[14px] text-gray-800 font-semibold leading-tight break-all-words cursor-pointer ${isChecked ? 'task-checked' : ''}">${text}</label>`;
+            div.onclick = () => toggleTask(id);
+            container.appendChild(div);
+        }
+
+        function toggleTask(id) {
+            const current = localStorage.getItem(id) === 'true';
+            localStorage.setItem(id, !current);
+            renderTasks();
+        }
+
+        function updateProgress() {
+            const day = daysData[currentTab], all = [...day.shared, ...day.individual];
+            let done = 0;
+            day.shared.forEach((_, i) => { if(localStorage.getItem(`task-${currentTab}-shared-${i}`) === 'true') done++; });
+            day.individual.forEach((_, i) => { if(localStorage.getItem(`task-${currentTab}-individual-${i}`) === 'true') done++; });
+            
+            const p = all.length ? Math.round((done / all.length) * 100) : 0;
+            const bar = document.getElementById('progress-bar');
+            const text = document.getElementById('progress-text');
+            if (bar) bar.style.width = p + '%';
+            if (text) text.innerText = p + '%';
+
+            // Логика достижений
+            const az = document.getElementById('achievement-zone');
+            const badge = document.getElementById('achievement-badge');
+            
+            if (p === 100) {
+                az.classList.remove('hidden');
+                document.getElementById('ach-icon').innerText = achievements[currentTab].icon;
+                document.getElementById('ach-title').innerText = achievements[currentTab].title;
+                badge.innerText = `Статус: ${achievements[currentTab].title} ${achievements[currentTab].icon}`;
+                
+                if (localStorage.getItem(`ach-${currentTab}`) !== 'true') {
+                    localStorage.setItem(`ach-${currentTab}`, 'true');
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                }
+            } else {
+                az.classList.add('hidden');
+                badge.innerText = "";
+            }
+        }
+
+        function updateTabIcons() {
+            daysData.forEach((day, dIdx) => {
+                const all = [...day.shared, ...day.individual];
+                let d = 0;
+                day.shared.forEach((_, i) => { if(localStorage.getItem(`task-${dIdx}-shared-${i}`) === 'true') d++; });
+                day.individual.forEach((_, i) => { if(localStorage.getItem(`task-${dIdx}-individual-${i}`) === 'true') d++; });
+                const statusEl = document.querySelectorAll('.day-status')[dIdx];
+                if (statusEl) statusEl.innerText = (d === all.length && all.length > 0) ? '✓' : '';
+            });
+        }
+
+        function updateFooterButtons() {
+            const allDone = daysData.every((day, dIdx) => {
+                let d = 0;
+                day.shared.forEach((_, i) => { if(localStorage.getItem(`task-${dIdx}-shared-${i}`) === 'true') d++; });
+                day.individual.forEach((_, i) => { if(localStorage.getItem(`task-${dIdx}-individual-${i}`) === 'true') d++; });
+                return d === (day.shared.length + day.individual.length);
+            });
+            const isLast = currentTab === 3;
+            const nextBtn = document.getElementById('next-btn');
+            const incompleteMsg = document.getElementById('incomplete-msg');
+
+            if (isLast) {
+                nextBtn.classList.add('hidden');
+                if (!allDone) {
+                    incompleteMsg.classList.remove('hidden');
+                } else {
+                    incompleteMsg.classList.add('hidden');
+                }
+            } else {
+                nextBtn.classList.remove('hidden');
+                incompleteMsg.classList.add('hidden');
+            }
+        }
+
+        function nextStep() {
+            if (currentTab < 3) switchTab(currentTab + 1);
+        }
+
+        window.onload = () => {
+            renderTasks();
+            updateTabIcons();
+        };
+    </script>
+</body>
+</html>
